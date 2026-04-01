@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>arXiv TeX Downloader</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      width: 340px;
+      padding: 14px;
+      background: #ffffff;
+      color: #1a1a1a;
+      line-height: 1.4;
+    }
+
+    /* ── Header ──────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .header-logo {
+      width: 24px;
+      height: 24px;
+      background: #b31b1b;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    /* ── Sections ─────────────────────────────────────────── */
+    .section { margin-bottom: 10px; }
+
+    .label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .paper-title {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .arxiv-id {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .filename-preview {
+      background: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 10.5px;
+      word-break: break-all;
+      color: #333;
+      line-height: 1.5;
+    }
+
+    /* ── Toggle rows ─────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      accent-color: #b31b1b;
+    }
+    .toggle-row label { cursor: pointer; user-select: none; }
+    .toggle-row label .dim { color: #888; }
+    .toggle-row input:disabled + label { color: #bbb; cursor: not-allowed; }
+
+    /* ── Download button ─────────────────────────────────── */
+    #downloadBtn {
+      width: 100%;
+      padding: 8px 12px;
+      background: #b31b1b;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: background 0.15s;
+    }
+    #downloadBtn:hover:not(:disabled) { background: #8e1515; }
+    #downloadBtn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    /* ── Status message ──────────────────────────────────── */
+    .status {
+      font-size: 11px;
+      min-height: 15px;
+      margin-bottom: 8px;
+      color: #666;
+    }
+    .status.success { color: #1a7f37; }
+    .status.error   { color: #c0392b; }
+    .status.info    { color: #555; }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    hr { border: none; border-top: 1px solid #ebebeb; margin: 8px 0; }
+
+    /* ── Folder display ──────────────────────────────────── */
+    .folder-box {
+      background: #f0f7ff;
+      border: 1px solid #c8dff7;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 11px;
+      word-break: break-all;
+      color: #1a4a7a;
+      line-height: 1.4;
+    }
+    .folder-box.unset {
+      background: #fafafa;
+      border-color: #ddd;
+      color: #888;
+      font-style: italic;
+    }
+
+    /* ── Folder history ──────────────────────────────────── */
+    .history-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 8px 0 4px;
+    }
+    .history-list { list-style: none; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-path {
+      flex: 1;
+      font-size: 11px;
+      color: #444;
+      word-break: break-all;
+      line-height: 1.3;
+    }
+    .history-path.active { font-weight: 600; color: #1a4a7a; }
+    .use-btn {
+      font-size: 10px;
+      padding: 2px 7px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      background: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.1s;
+    }
+    .use-btn:hover:not(:disabled) { background: #f0f0f0; }
+    .use-btn:disabled {
+      color: #1a4a7a;
+      border-color: #90bfe8;
+      background: #e8f3ff;
+      cursor: default;
+    }
+
+    /* ── Not-arxiv screen ─────────────────────────────────── */
+    #notArxiv {
+      text-align: center;
+      padding: 28px 12px;
+      color: #888;
+      line-height: 1.7;
+      font-size: 12px;
+    }
+    #notArxiv code {
+      background: #f5f5f5;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Not on an arxiv abs page -->
+  <div id="notArxiv" hidden>
+    <p>Navigate to an arXiv abstract page:</p>
+    <p><code>arxiv.org/abs/…</code></p>
+  </div>
+
+  <!-- Main UI -->
+  <div id="mainUI" hidden>
+
+    <div class="header">
+      <div class="header-logo">arX</div>
+      <h1>arXiv TeX Downloader</h1>
+    </div>
+
+    <div class="section">
+      <div class="label">Paper</div>
+      <div id="paperTitle" class="paper-title">Loading…</div>
+      <div id="arxivId" class="arxiv-id"></div>
+    </div>
+
+    <div class="section">
+      <div class="label">Filename</div>
+      <div id="filenamePreview" class="filename-preview">…</div>
+    </div>
+
+    <!-- Date toggle -->
+    <div class="toggle-row">
+      <input type="checkbox" id="dateToggle">
+      <label for="dateToggle">Append date <span class="dim" id="todayLabel"></span></label>
+    </div>
+
+    <button id="downloadBtn" disabled>Download TeX Source</button>
+    <div id="statusMsg" class="status"></div>
+
+    <hr>
+
+    <div class="section">
+      <div class="label">Save Folder</div>
+      <div id="folderDisplay" class="folder-box unset">Will prompt on first download</div>
+      <button id="clearFolderBtn" hidden style="margin-top:5px;width:100%;padding:4px 8px;font-size:11px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;color:#555;">Change folder (prompt on next download)</button>
+    </div>
+
+    <div id="historySection" hidden>
+      <div class="history-label">Past Folders</div>
+      <ul id="historyList" class="history-list"></ul>
+    </div>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
